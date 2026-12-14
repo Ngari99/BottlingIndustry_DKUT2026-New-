@@ -2,12 +2,11 @@
 
 ## Download
 
-1. Open the repository's **Releases** page on GitHub.
-2. Under the latest release, download the `BottlingProductionPlant-...-Windows-x64-....zip` file from **Assets**. Do not select **Source code** or **Download ZIP** from the repository's Code menu; those are not app installers.
-3. Extract the entire ZIP to a folder you can write to, for example `Documents\BottlingProductionPlant`. Keep the extracted files together.
-4. Double-click `BottlingProductionPlant.exe` to launch the app. Do not run it from inside the ZIP.
+1. Download the latest Windows app ZIP from the project's Google Drive distribution link: **[Google Drive download link — pending]**. The Drive file must be shared with you by the project owner; repository source-code downloads are not app installers.
+2. Extract the entire ZIP to a folder you can write to, for example `Documents\BottlingProductionPlant`. Keep the extracted files together.
+3. Double-click `BottlingProductionPlant.exe` to launch the app. Do not run it from inside the ZIP.
 
-Windows may show a SmartScreen warning if the app is not signed with a certificate Windows trusts. Only continue if you obtained the ZIP from the project's official GitHub Releases page and trust its publisher.
+Windows may show a SmartScreen warning if the app is not signed with a certificate Windows trusts. Only continue if the Google Drive file came from the project owner and you trust its publisher.
 
 ## Requirements
 
@@ -54,17 +53,21 @@ Use the top-right **Settings** button to adjust display mode and size, graphics 
 
 ## Get a later release
 
-The Windows app checks the project's public GitHub Releases page when it starts. If a newer published version is available, an update prompt appears. Choose **Download and install** to download the release ZIP and verify its SHA-256 digest before installing. The app closes while Windows PowerShell installs the update, then restarts automatically. You can choose **Later** to keep using the current version and be prompted again the next time the app starts.
+Google Drive is the intended source for app ZIP downloads. The in-app updater has **not yet been switched**: the current implementation still checks GitHub Releases and would download updates from GitHub. Until a Drive-based version check and download have been configured and tested, get new versions manually from the project owner's Google Drive link above, close the app, extract the new ZIP to a writable folder, and launch the new executable. The Drive-based in-app update feature is pending the public Drive link and version/checksum manifest.
 
-Install the app in a folder your Windows account can write to, such as a folder under `Documents`; automatic updates may fail in protected locations such as `Program Files`. Keep the app folder together, and do not move or rename it while an update is being installed. The updater only works for builds that include the updater and for releases published with a matching version tag and ZIP asset. Apps installed before the updater was included must first be replaced manually. If an update cannot be installed, download the latest ZIP from GitHub Releases, extract it to a new folder, and launch the updated executable.
+Keep the app in a folder your Windows account can write to, such as a folder under `Documents`; installing under `Program Files` can prevent updates or replacement. Keep the extracted files together and do not run the app from inside the ZIP.
 
 ## Troubleshooting
 
 - **A startup check is red:** Follow the diagnostic hint displayed on the panel. Check that PLCSimUnity is running and connected, and that the configured virtual CPU is in RUN.
-- **The app or helper is blocked:** Confirm the ZIP came from the official release page. Windows may require you to approve the publisher or use an administrator account according to your organization's policy.
+- **The app or helper is blocked:** Confirm the ZIP came from the project owner's Google Drive link. Windows may require you to approve the publisher or use an administrator account according to your organization's policy.
 - **The screen is blank or performance is poor:** Open **Settings** and choose a lower graphics quality or display resolution.
 - **The taskbar still shows an old icon:** Close the app, unpin the old shortcut, launch the new build, and pin the new shortcut.
 - **More help:** Open an issue in the project's GitHub Issues page and include the app version and the startup-check message. Do not attach credentials, license keys, or private PLC configuration.
+
+## Project and developer reference
+
+This manual covers the Windows player. Developers working with the Unity source can use the [project architecture and source guide](PROJECT-ARCHITECTURE.md) for the repository tree, script/class responsibilities, key function map, Unity and realvirtual dependencies, and PLC/HMI/XR runtime flow. Open the project with the Unity version recorded in `ProjectSettings/ProjectVersion.txt`; the guide also explains which repository folders are Unity samples, vendor package code, and generated working data.
 
 ## Privacy and release contents
 
