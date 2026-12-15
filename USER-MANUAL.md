@@ -44,6 +44,7 @@ If the helper cannot access shared memory, run the app and PLCSimUnity at the sa
 | Toggle fullscreen | F or the **Fullscreen** button |
 | Show or hide help | H or the **Help** button |
 | Close settings / return from fullscreen | Esc |
+| Switch between desktop and VR camera modes | On-screen mode button or F8; in VR, press X on the left controller |
 
 To connect components, click a connector endpoint, then click the compatible endpoint. The connector snaps into place; clicking either end of a connected pair disconnects it. In VR, select one endpoint and then select the compatible endpoint. The app checks connector standard, keying, gender, and occupancy before connecting; incompatible attempts display feedback. Selecting a cable connector deploys its cable from the rack.
 
@@ -71,4 +72,4 @@ This manual covers the Windows player. Developers working with the Unity source 
 
 ## Privacy and release contents
 
-The release ZIP contains the built Windows player, its runtime data and required runtime dependencies, and this manual. It does not contain the Unity Editor project, scenes as editable project files, source-control metadata, or the developer's local Unity cache. Unity's compiled managed assemblies and application data are part of the player and may be inspectable with third-party tools; a build cannot guarantee that all implementation details are secret. Do not put passwords, API keys, private certificates, or other secrets in Unity assets or application configuration.
+The release ZIP contains the built Windows player, its runtime data and required runtime dependencies, this manual, and the Project2 PLC demonstration project folder. It does not contain the Unity Editor project, scenes as editable project files, source-control metadata, or the developer's local Unity cache. Unity's compiled managed assemblies and application data are part of the player and may be inspectable with third-party tools; a build cannot guarantee that all implementation details are secret. Do not put passwords, API keys, private certificates, or other secrets in Unity assets or application configuration.

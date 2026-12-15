@@ -11,6 +11,7 @@ using UnityEngine;
 public static class CreateWindowsReleaseZip
 {
     private const string ManualFileName = "USER-MANUAL.md";
+    private const string Project2DirectoryName = "Project2";
 
     [MenuItem("Build/Package Windows Release ZIP")]
     private static void BuildAndPackageWindowsRelease()
@@ -19,6 +20,10 @@ public static class CreateWindowsReleaseZip
         string manualPath = Path.Combine(projectRoot, ManualFileName);
         if (!File.Exists(manualPath))
             throw new BuildFailedException($"Required user manual not found: {manualPath}");
+
+        string project2Path = Path.Combine(projectRoot, Project2DirectoryName);
+        if (!Directory.Exists(project2Path))
+            throw new BuildFailedException($"Required Project2 directory not found: {project2Path}");
 
         EditorBuildSettingsScene[] enabledScenes = EditorBuildSettings.scenes
             .Where(scene => scene.enabled)
@@ -67,6 +72,14 @@ public static class CreateWindowsReleaseZip
             }
 
             archive.CreateEntryFromFile(manualPath, ManualFileName, System.IO.Compression.CompressionLevel.Optimal);
+
+            foreach (string filePath in Directory.GetFiles(project2Path, "*", SearchOption.AllDirectories))
+            {
+                string relativePath = filePath.Substring(project2Path.Length + 1)
+                    .Replace(Path.DirectorySeparatorChar, '/');
+                string entryName = Project2DirectoryName + "/" + relativePath;
+                archive.CreateEntryFromFile(filePath, entryName, System.IO.Compression.CompressionLevel.Optimal);
+            }
         }
 
         Debug.Log($"Windows release archive created: {archivePath}");

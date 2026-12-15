@@ -2,6 +2,7 @@ using System;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.XR;
+using UnityEngine.XR.Management;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -78,6 +79,9 @@ public class DesktopSceneNavigation : MonoBehaviour
     private const string PrefPrefix = "DesktopSceneNav_";
 
     private Camera sceneCamera;
+    private Transform cameraRigRoot;
+    private Vector3 cameraLocalPositionInRig;
+    private Quaternion cameraLocalRotationInRig;
     private Vector3 initialPosition;
     private Quaternion initialRotation;
 
@@ -98,6 +102,7 @@ public class DesktopSceneNavigation : MonoBehaviour
     private bool showAdvancedSettings;
     private bool settingsDirty;
     private bool hasAppFocus = true;
+    private bool xrModeButtonPressed;
     private Vector2 settingsScrollPosition;
     private Vector2 advancedScrollPosition;
 
@@ -181,11 +186,22 @@ public class DesktopSceneNavigation : MonoBehaviour
                 fieldOfView = defaultFieldOfView;
 
             sceneCamera.fieldOfView = fieldOfView;
+            cameraRigRoot = sceneCamera.transform.root != sceneCamera.transform
+                ? sceneCamera.transform.root
+                : null;
+            if (cameraRigRoot != null)
+            {
+                cameraLocalPositionInRig = cameraRigRoot.InverseTransformPoint(sceneCamera.transform.position);
+                cameraLocalRotationInRig = Quaternion.Inverse(cameraRigRoot.rotation) * sceneCamera.transform.rotation;
+            }
         }
     }
 
     private void Update()
     {
+        if (WasModeTogglePressed())
+            ToggleXrMode();
+
         if (sceneCamera == null || XRSettings.isDeviceActive)
         {
             orbiting = false;
@@ -349,7 +365,7 @@ public class DesktopSceneNavigation : MonoBehaviour
 
     private void OnGUI()
     {
-        if (sceneCamera == null || XRSettings.isDeviceActive)
+        if (sceneCamera == null)
             return;
 
         InitStyles();
@@ -358,12 +374,12 @@ public class DesktopSceneNavigation : MonoBehaviour
         GUI.depth = showSettings ? -30 : -20;
 
         const float margin = 12f;
-        float barWidth = Mathf.Min(480f, Screen.width - margin * 2f);
+        float barWidth = Mathf.Min(600f, Screen.width - margin * 2f);
         const float barHeight = 46f;
         const float iconButtonWidth = 32f;
         float left = Screen.width - barWidth - margin;
 
-        bool showHelpBox = showHelp && !IsAnyOverlayOpen;
+        bool showHelpBox = showHelp && !IsAnyOverlayOpen && !XRSettings.isDeviceActive;
         toolbarBounds = new Rect(left, margin, barWidth, showHelpBox ? 172f : barHeight);
         activeToolbarBounds = IsAnyOverlayOpen
             ? new Rect(0f, 0f, Screen.width, Screen.height)
@@ -374,24 +390,35 @@ public class DesktopSceneNavigation : MonoBehaviour
         GUI.Label(new Rect(left + 12f, margin + 12f, 88f, 22f), "SCENE VIEW", labelStyle);
 
         float buttonLeft = left + 102f;
-        float availableButtonWidth = barWidth - 112f - (iconButtonWidth * 2f) - 10f;
-        float resetWidth = Mathf.Min(92f, availableButtonWidth * 0.32f);
-        float displayWidth = Mathf.Min(84f, availableButtonWidth * 0.30f);
-        float helpWidth = availableButtonWidth - resetWidth - displayWidth - 8f;
+        float availableButtonWidth = barWidth - 112f - (iconButtonWidth * 2f) - 22f;
+        float resetWidth = Mathf.Min(92f, availableButtonWidth * 0.25f);
+        float displayWidth = Mathf.Min(84f, availableButtonWidth * 0.22f);
+        float helpWidth = Mathf.Min(88f, availableButtonWidth * 0.22f);
+        float modeWidth = availableButtonWidth - resetWidth - displayWidth - helpWidth - 12f;
 
-        float profileLeft = buttonLeft + resetWidth + displayWidth + helpWidth + 14f;
+        float profileLeft = buttonLeft + resetWidth + displayWidth + helpWidth + modeWidth + 18f;
         float settingsLeft = profileLeft + iconButtonWidth + 4f;
 
-        if (GUI.Button(new Rect(buttonLeft, margin + 8f, resetWidth, 30f), "Reset Scene", buttonStyle))
+        if (!XRSettings.isDeviceActive && GUI.Button(new Rect(buttonLeft, margin + 8f, resetWidth, 30f), "Reset Scene", buttonStyle))
             ResetSceneObjects();
 
-        if (GUI.Button(new Rect(buttonLeft + resetWidth + 4f, margin + 8f, displayWidth, 30f),
+        float displayLeft = buttonLeft + resetWidth + 4f;
+        if (!XRSettings.isDeviceActive && GUI.Button(new Rect(displayLeft, margin + 8f, displayWidth, 30f),
                 IsFullscreen ? "Windowed" : "Fullscreen", buttonStyle))
             SetFullscreen(!IsFullscreen);
 
-        if (GUI.Button(new Rect(buttonLeft + resetWidth + displayWidth + 8f, margin + 8f, helpWidth, 30f),
+        float helpLeft = displayLeft + displayWidth + 4f;
+        if (!XRSettings.isDeviceActive && GUI.Button(new Rect(helpLeft, margin + 8f, helpWidth, 30f),
                 showHelp ? "Hide help" : "Help", buttonStyle))
             showHelp = !showHelp;
+
+        float modeLeft = helpLeft + helpWidth + 4f;
+        string modeLabel = XRSettings.isDeviceActive ? "Switch to Desktop (X)" : "Enter VR (F8)";
+        if (GUI.Button(new Rect(modeLeft, margin + 8f, modeWidth, 30f), modeLabel, buttonStyle))
+            ToggleXrMode();
+
+        if (XRSettings.isDeviceActive)
+            return;
 
         // Profile / Home Dashboard Icon Button
         Texture2D pIcon = profileIcon != null ? profileIcon : generatedProfileIcon;
@@ -1107,6 +1134,73 @@ public class DesktopSceneNavigation : MonoBehaviour
 
     private bool IsFullscreen => Screen.fullScreenMode != FullScreenMode.Windowed;
 
+    private bool WasModeTogglePressed()
+    {
+        if (XRSettings.isDeviceActive)
+        {
+            UnityEngine.XR.InputDevice leftController = InputDevices.GetDeviceAtXRNode(XRNode.LeftHand);
+            bool buttonPressed = false;
+            bool pressed = leftController.isValid
+                && leftController.TryGetFeatureValue(UnityEngine.XR.CommonUsages.primaryButton, out buttonPressed)
+                && buttonPressed;
+            bool pressedThisFrame = pressed && !xrModeButtonPressed;
+            xrModeButtonPressed = pressed;
+            if (pressedThisFrame)
+                return true;
+        }
+        else
+        {
+            xrModeButtonPressed = false;
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        Keyboard keyboard = Keyboard.current;
+        if (keyboard != null && keyboard.f8Key.wasPressedThisFrame)
+            return true;
+#endif
+#if ENABLE_LEGACY_INPUT_MANAGER
+        if (Input.GetKeyDown(KeyCode.F8))
+            return true;
+#endif
+        return false;
+    }
+
+    private void ToggleXrMode()
+    {
+        XRManagerSettings manager = XRGeneralSettings.Instance != null
+            ? XRGeneralSettings.Instance.Manager
+            : null;
+        if (manager == null)
+        {
+            Debug.LogError("[DesktopSceneNavigation] XR mode cannot be changed because XR Management is not configured.", this);
+            return;
+        }
+
+        if (XRSettings.isDeviceActive)
+        {
+            manager.StopSubsystems();
+            orbiting = false;
+            panning = false;
+            Debug.Log("[DesktopSceneNavigation] Switched to desktop camera mode.", this);
+            return;
+        }
+
+        if (!manager.isInitializationComplete)
+            manager.InitializeLoaderSync();
+
+        if (manager.activeLoader == null)
+        {
+            Debug.LogError("[DesktopSceneNavigation] XR mode could not start because no XR loader is available. Check the OpenXR runtime and headset connection.", this);
+            return;
+        }
+
+        manager.StartSubsystems();
+        if (!XRSettings.isDeviceActive)
+            Debug.LogWarning("[DesktopSceneNavigation] XR subsystems started, but no active headset display was detected.", this);
+        else
+            Debug.Log("[DesktopSceneNavigation] Switched to VR camera mode.", this);
+    }
+
     private void InitializeView()
     {
         Transform cam = sceneCamera.transform;
@@ -1183,7 +1277,15 @@ public class DesktopSceneNavigation : MonoBehaviour
         currentPitch = Mathf.LerpAngle(currentPitch, targetPitch, t);
 
         Quaternion rotation = Quaternion.Euler(currentPitch, currentYaw, 0f);
-        sceneCamera.transform.SetPositionAndRotation(currentPivot - rotation * Vector3.forward * currentDistance, rotation);
+        Vector3 cameraPosition = currentPivot - rotation * Vector3.forward * currentDistance;
+        if (cameraRigRoot == null)
+        {
+            sceneCamera.transform.SetPositionAndRotation(cameraPosition, rotation);
+            return;
+        }
+
+        cameraRigRoot.rotation = rotation * Quaternion.Inverse(cameraLocalRotationInRig);
+        cameraRigRoot.position = cameraPosition - cameraRigRoot.TransformVector(cameraLocalPositionInRig);
     }
 
     private static float NormalizeAngle(float angle)
